@@ -1,6 +1,11 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import { setupVite, log } from "./vite";
+import path from "path";
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -63,7 +68,14 @@ app.use((req, res, next) => {
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
-    serveStatic(app);
+    // In production, serve static files from the dist directory
+    const distPath = path.resolve(__dirname, '..', 'dist');
+    app.use(express.static(path.join(distPath, 'public'), { index: false }));
+    
+    // Handle SPA routing - serve index.html for all other routes
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'public', 'index.html'));
+    });
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
